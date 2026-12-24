@@ -1,0 +1,26 @@
+name: Release APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: unzip RunAm.zip
+      - run: echo "$SIGN_KEY" | base64 -d > RunAm/app/key.p12
+        env:
+          SIGN_KEY: ${{ secrets.SIGN_KEY }}
+      - run: cd RunAm && gradle assembleRelease
+        env:
+          SIGN_PASS: ${{ secrets.SIGN_PASS }}
+      - run: gh release create "v$GITHUB_RUN_NUMBER" RunAm/app/build/outputs/apk/release/app-release.apk --title "RunAm $GITHUB_RUN_NUMBER" --notes "RunAm Android app"
+        env:
+          GH_TOKEN: ${{ github.token }}
